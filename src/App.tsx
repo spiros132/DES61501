@@ -1,0 +1,425 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Background, Controls, MiniMap, ReactFlow, ReactFlowProvider,
+  MarkerType, type Edge, type Node, type NodeMouseHandler,
+} from '@xyflow/react';
+import {
+  BookOpen, ExternalLink, FileText, Filter, Github,
+  Info, Layers3, Moon, Network, Search, Sun, X,
+} from 'lucide-react';
+import ResearchNode from './nodes/ResearchNode';
+import type { ResearchProject, ResearchComponent, Source } from './types';
+import { loadProject } from './data';
+
+const nodeTypes = { research: ResearchNode };
+const PROJECT_FILE = 'research/mong-caregiver-burden-research.json';
+
+const relationshipLabels: Record<string, string> = {
+  supports: 'Supports',
+  contradicts: 'Contradicts',
+  references: 'References',
+  'relates-to': 'Relates to',
+  'derived-from': 'Derived from',
+};
+
+/**
+ * Stable seeded scatter + rectangle collision packing.
+ * Sources/evidence sit within the cloud with the idea nodes. Owner/burden
+ * inputs sit outside. Consequence outputs stay in the cloud when they feed
+ * another relationship; only terminal outputs are placed outside.
+ */
+const NODE_W = 260;
+const NODE_H = 188;
+const NODE_GAP = 38;
+
+function seededUnit(value: string, salt = 0): number {
+  let hash = 2166136261 ^ salt;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967295;
+}
+
+function rectanglesOverlap(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): boolean {
+  const halfW = NODE_W / 2 + NODE_GAP / 2;
+  const halfH = NODE_H / 2 + NODE_GAP / 2;
+  return Math.abs(a.x - b.x) < halfW * 2 && Math.abs(a.y - b.y) < halfH * 2;
+}
+
+function packWithoutOverlap(
+  items: ResearchComponent[],
+  occupied: Map<string, { x: number; y: number }>,
+  startRadius: number,
+): Map<string, { x: number; y: number }> {
+  const placed = new Map<string, { x: number; y: number }>();
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const ordered = [...items].sort((a, b) => seededUnit(a.id, 71) - seededUnit(b.id, 71));
+
+  ordered.forEach((item) => {
+    let candidate = { x: 0, y: 0 };
+    let found = false;
+    for (let attempt = 0; attempt < 12000; attempt += 1) {
+      const angle = seededUnit(item.id, 19) * Math.PI * 2 + attempt * goldenAngle;
+      const radius = startRadius + Math.sqrt(attempt) * (NODE_W * 0.60);
+      candidate = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+      const allPlaced = [...occupied.values(), ...placed.values()];
+      if (!allPlaced.some((point) => rectanglesOverlap(candidate, point))) {
+        found = true;
+        break;
+      }
+    }
+    // The fallback continues expanding until a collision-free position is found.
+    if (!found) {
+      let attempt = 12001;
+      while (true) {
+        const angle = seededUnit(item.id, 19) * Math.PI * 2 + attempt * goldenAngle;
+        const radius = startRadius + Math.sqrt(attempt) * (NODE_W * 0.60);
+        candidate = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+        if (![...occupied.values(), ...placed.values()].some((point) => rectanglesOverlap(candidate, point))) break;
+        attempt += 1;
+      }
+    }
+    placed.set(item.id, candidate);
+  });
+  return placed;
+}
+
+function arrangeComponents(
+  components: ResearchComponent[],
+  connections: ResearchProject['connections'],
+): Node[] {
+  const terminalOutputIds = new Set(
+    components
+      .filter((component) => component.type === 'output')
+      .filter((component) => !connections.some((edge) => edge.source === component.id))
+      .map((component) => component.id),
+  );
+
+  const inside = components.filter((component) =>
+    component.type === 'node' ||
+    component.type === 'source' ||
+    (component.type === 'output' && !terminalOutputIds.has(component.id)),
+  );
+  const outside = components.filter((component) =>
+    component.type === 'input' ||
+    (component.type === 'output' && terminalOutputIds.has(component.id)),
+  );
+
+  const corePositions = packWithoutOverlap(inside, new Map(), 0);
+  const outerStartRadius = Math.max(1060, Math.sqrt(inside.length) * 210);
+  const outerPositions = packWithoutOverlap(outside, corePositions, outerStartRadius);
+  const positions = new Map([...corePositions, ...outerPositions]);
+
+  return components.map((component) => {
+    const center = positions.get(component.id) ?? { x: 0, y: 0 };
+    return {
+      id: component.id,
+      type: 'research' as const,
+      position: { x: center.x - NODE_W / 2, y: center.y - NODE_H / 2 },
+      style: { width: NODE_W, height: NODE_H },
+      data: {
+        title: component.title,
+        description: component.description,
+        componentType: component.type,
+        status: component.status,
+      },
+      draggable: false,
+      selectable: true,
+    };
+  });
+}
+
+function nearestHandles(
+  source: { x: number; y: number },
+  target: { x: number; y: number },
+): { sourceHandle: string; targetHandle: string } {
+  const dx = target.x - source.x;
+  const dy = target.y - source.y;
+  if (Math.abs(dx) / NODE_W > Math.abs(dy) / NODE_H) {
+    return dx >= 0
+      ? { sourceHandle: 'source-right', targetHandle: 'target-left' }
+      : { sourceHandle: 'source-left', targetHandle: 'target-right' };
+  }
+  return dy >= 0
+    ? { sourceHandle: 'source-bottom', targetHandle: 'target-top' }
+    : { sourceHandle: 'source-top', targetHandle: 'target-bottom' };
+}
+function AppContent() {
+  const [project, setProject] = useState<ResearchProject | null>(null);
+  const [selected, setSelected] = useState<ResearchComponent | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    localStorage.getItem('research-atlas-theme') === 'dark' ? 'dark' : 'light',
+  );
+  const [panel, setPanel] = useState<'explore' | 'sources' | null>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('research-atlas-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+    loadProject(`${import.meta.env.BASE_URL}${PROJECT_FILE}`)
+      .then((data) => { if (active) setProject(data); })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'An unexpected error occurred.');
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const visibleComponents = useMemo(() => {
+    if (!project) return [];
+    return project.components.filter((component) => {
+      const matchesFilter = filter === 'all' || component.type === filter;
+      const sourceText = component.sourceIds.map((id) =>
+        project.sources.find((source) => source.id === id)?.title ?? '',
+      ).join(' ');
+      const matchesQuery = `${component.title} ${component.description} ${sourceText}`
+        .toLowerCase().includes(query.toLowerCase());
+      return matchesFilter && matchesQuery;
+    });
+  }, [project, filter, query]);
+
+  const nodes: Node[] = useMemo(
+    () => arrangeComponents(visibleComponents, project?.connections ?? []),
+    [visibleComponents, project],
+  );
+
+  const visibleIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
+  const nodeCenters = useMemo(() => new Map<string, { x: number; y: number }>(
+    nodes.map((node) => [node.id, {
+      x: node.position.x + NODE_W / 2,
+      y: node.position.y + NODE_H / 2,
+    }] as const),
+  ), [nodes]);
+  const edges: Edge[] = useMemo(() => (project?.connections ?? [])
+    .filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target))
+    .map((edge) => {
+      const handles = nearestHandles(nodeCenters.get(edge.source)!, nodeCenters.get(edge.target)!);
+      return ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      sourceHandle: handles.sourceHandle,
+      targetHandle: handles.targetHandle,
+      label: relationshipLabels[edge.relationship] ?? edge.relationship,
+      type: 'default',
+      animated: false,
+      selectable: false,
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: 18,
+        height: 18,
+        color: edge.relationship === 'supports' ? '#269b70'
+          : edge.relationship === 'contradicts' ? '#d45a62'
+          : edge.relationship === 'references' ? '#4387d7' : '#9674d4',
+      },
+      style: { strokeWidth: 2.45, stroke: edge.relationship === 'supports' ? '#269b70'
+        : edge.relationship === 'contradicts' ? '#d45a62'
+        : edge.relationship === 'references' ? '#4387d7' : '#9674d4' },
+      labelStyle: { fill: 'var(--text)', fontSize: 10, fontWeight: 650 },
+      labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.96 },
+    }); }), [project, visibleIds, nodeCenters]);
+
+  const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
+    const component = project?.components.find((item) => item.id === node.id) ?? null;
+    setSelected(component);
+  }, [project]);
+
+  const selectedSources = useMemo(() => {
+    if (!selected || !project) return [];
+    return selected.sourceIds.map((id) => project.sources.find((source) => source.id === id))
+      .filter((source): source is Source => Boolean(source));
+  }, [selected, project]);
+
+  const related = useMemo(() => {
+    if (!selected || !project) return [];
+    const connectedIds = project.connections
+      .filter((edge) => edge.source === selected.id || edge.target === selected.id)
+      .map((edge) => edge.source === selected.id ? edge.target : edge.source);
+    return project.components.filter((component) => connectedIds.includes(component.id));
+  }, [selected, project]);
+
+  const matchingSources = (project?.sources ?? []).filter((source) =>
+    `${source.title} ${source.authors.join(' ')} ${source.tags.join(' ')}`
+      .toLowerCase().includes(query.toLowerCase()),
+  );
+
+  const togglePanel = (next: 'explore' | 'sources') => {
+    setPanel((current) => current === next ? null : next);
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark"><Network size={19} /></div>
+          <div><strong>Research Atlas</strong></div>
+        </div>
+        <div className="topbar-actions">
+          <button className={`toolbar-button ${panel === 'explore' ? 'active' : ''}`}
+            onClick={() => togglePanel('explore')} aria-pressed={panel === 'explore'}>
+            <Layers3 size={15} /> Explore
+          </button>
+          <button className={`toolbar-button ${panel === 'sources' ? 'active' : ''}`}
+            onClick={() => togglePanel('sources')} aria-pressed={panel === 'sources'}>
+            <BookOpen size={15} /> Sources
+          </button>
+          <button className="icon-button" title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
+          <a className="icon-button" href="https://github.com/" target="_blank" rel="noreferrer" title="GitHub">
+            <Github size={18} />
+          </a>
+        </div>
+      </header>
+
+      <div className="workspace">
+        {panel && <aside className="sidebar">
+          <div className="panel-heading">
+            <div><span className="eyebrow">{panel === 'explore' ? 'MAP NAVIGATION' : 'REFERENCE LIBRARY'}</span>
+              <h2>{panel === 'explore' ? 'Explore' : 'Sources'}</h2></div>
+            <button className="icon-button" onClick={() => setPanel(null)} aria-label="Close panel"><X size={16}/></button>
+          </div>
+          <label className="search-box">
+            <Search size={15} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)}
+              placeholder={panel === 'sources' ? 'Search sources...' : 'Search components...'} />
+            {query && <button onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}
+          </label>
+          {panel === 'explore' ? <>
+            <div className="filter-heading"><Filter size={14} /> SHOW COMPONENTS</div>
+            {[
+              ['all', 'All components', project?.components.length ?? 0],
+              ['input', 'Actor inputs', project?.components.filter((c) => c.type === 'input').length ?? 0],
+              ['source', 'Sources / evidence', project?.components.filter((c) => c.type === 'source').length ?? 0],
+              ['node', 'Research nodes', project?.components.filter((c) => c.type === 'node').length ?? 0],
+              ['output', 'Outputs', project?.components.filter((c) => c.type === 'output').length ?? 0],
+            ].map(([value, label, count]) => (
+              <button key={value} className={`filter-item ${filter === value ? 'active' : ''}`}
+                onClick={() => setFilter(String(value))}>
+                <span>{label}</span><span className="count">{count}</span>
+              </button>
+            ))}
+            <div className="sidebar-divider" />
+            <p className="panel-help">Select any item on the map to inspect its evidence and connected components.</p>
+          </> : <div className="source-list">
+            {matchingSources.map((source) => (
+              <button className="source-list-item" key={source.id}
+                onClick={() => {
+                  const owner = project?.components.find((component) => component.sourceIds.includes(source.id));
+                  if (owner) setSelected(owner);
+                }}>
+                <FileText size={15} /><span>{source.title}</span>
+              </button>
+            ))}
+            {!matchingSources.length && <p className="muted small">No matching sources.</p>}
+          </div>}
+          <div className="sidebar-footer">Public research · Read-only</div>
+        </aside>}
+
+        <main className="main-area">
+          <div className="canvas-wrap">
+            <svg className="ambient-graphics" viewBox="0 0 1400 900" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <marker id="ambient-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+                  <path d="M0 0 L7 3.5 L0 7" fill="none" stroke="var(--ambient-flow)" strokeWidth="1.1" />
+                </marker>
+              </defs>
+              <g fill="none" stroke="var(--ambient-flow)" strokeWidth="1.35" strokeDasharray="5 10" markerEnd="url(#ambient-arrow)">
+                <path d="M72 170 C145 96 215 112 280 178" />
+                <path d="M1120 118 C1190 68 1280 92 1325 168" />
+                <path d="M60 690 C132 620 194 644 252 716" />
+                <path d="M1090 760 C1175 680 1260 696 1330 620" />
+                <path d="M360 58 C408 20 470 28 512 68" />
+                <path d="M910 842 C965 790 1034 800 1080 850" />
+                <path d="M1285 390 C1332 350 1360 372 1380 420" />
+              </g>
+              <g fill="var(--ambient-dot)">
+                <circle cx="95" cy="240" r="2.5"/><circle cx="126" cy="262" r="1.8"/>
+                <circle cx="1290" cy="260" r="2.4"/><circle cx="1245" cy="290" r="1.7"/>
+                <circle cx="300" cy="830" r="2.2"/><circle cx="340" cy="812" r="1.6"/>
+                <circle cx="1030" cy="70" r="2.1"/><circle cx="1060" cy="92" r="1.5"/>
+              </g>
+            </svg>
+            {loading ? <div className="center-state">Loading research...</div> :
+              error ? <div className="center-state error-state"><Info size={22} /><strong>Unable to display research</strong><p>{error}</p></div> :
+              !nodes.length ? <div className="center-state"><Search size={22} /><strong>No matching components</strong><p>Try changing your search or filters.</p></div> :
+              <ReactFlow key={filter + query} nodes={nodes} edges={edges} nodeTypes={nodeTypes}
+                onNodeClick={onNodeClick} fitView fitViewOptions={{ padding: 0.12, maxZoom: 1.08 }}
+                nodesDraggable={false} nodesConnectable={false} elementsSelectable={true}
+                panOnDrag zoomOnScroll zoomOnPinch minZoom={0.12} maxZoom={2}
+                proOptions={{ hideAttribution: true }}>
+                <Background color="var(--grid)" gap={22} size={1} />
+                <Controls showInteractive={false} />
+                <MiniMap pannable zoomable nodeColor={(node) => {
+                  const type = (node.data as { componentType?: string }).componentType;
+                  return type === 'input' ? '#4387d7' : type === 'output' ? '#269b70' : '#9674d4';
+                }} />
+              </ReactFlow>
+            }
+            {!loading && !error && <div className="map-hint">Select a component to explore its details</div>}
+          </div>
+        </main>
+
+        {selected && <aside className="details-panel">
+          <div className="details-header"><div><span className="eyebrow">SELECTED COMPONENT</span><h2>Details</h2></div>
+            <button className="icon-button" onClick={() => setSelected(null)} aria-label="Close details"><X size={17} /></button>
+          </div>
+          <div className="detail-content">
+            <span className={`type-pill ${selected.type}`}>{selected.type}</span>
+            <h3>{selected.title}</h3>
+            <p className="detail-description">{selected.description || 'No description provided.'}</p>
+            {selected.status && <div className="detail-section"><h4>STATUS</h4><p>{selected.status}</p></div>}
+            {selected.evidenceSummary && <div className="detail-section"><h4>EVIDENCE SUMMARY</h4><p>{selected.evidenceSummary}</p></div>}
+            {selected.confidence && <div className="detail-section"><h4>CONFIDENCE</h4><p>{selected.confidence}</p></div>}
+            <div className="detail-section"><h4>SOURCES ({selectedSources.length})</h4>
+              {selectedSources.length ? selectedSources.map((source) => <SourceCard key={source.id} source={source} />)
+                : <p className="muted small">No sources linked directly to this component.</p>}
+            </div>
+            <div className="detail-section"><h4>CONNECTED COMPONENTS ({related.length})</h4>
+              {related.length ? related.map((item) => <button className="related-item" key={item.id}
+                onClick={() => setSelected(item)}><span className={`related-dot ${item.type}`} />
+                <span>{item.title}</span><span className="related-type">{item.type}</span></button>)
+                : <p className="muted small">No connected components.</p>}
+            </div>
+          </div>
+        </aside>}
+      </div>
+      <footer className="app-footer"><span>RESEARCH ATLAS</span><span>Built for transparent, traceable research</span></footer>
+    </div>
+  );
+}
+
+function SourceCard({ source }: { source: Source }) {
+  return <div className="source-card">
+    <div className="source-card-top"><FileText size={15} /><span>{source.sourceType}</span></div>
+    <strong>{source.title}</strong>
+    {source.authors.length > 0 && <p>{source.authors.join(', ')}</p>}
+    {source.publicationDate && <p>{source.publicationDate}{source.publisher ? ` · ${source.publisher}` : ''}</p>}
+    <p>{source.description}</p>
+    {source.tags.length > 0 && <div className="tag-list">{source.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
+    {source.notes && <div className="source-notes"><strong>Research notes</strong><p>{source.notes}</p></div>}
+    <a href={source.url} target="_blank" rel="noreferrer">Open original source <ExternalLink size={13} /></a>
+  </div>;
+}
+
+export default function App() {
+  return <ReactFlowProvider><AppContent /></ReactFlowProvider>;
+}
+
+
+
+
+
+
