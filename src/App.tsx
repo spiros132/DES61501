@@ -278,7 +278,7 @@ function AppContent() {
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
-          <a className="icon-button" href="https://github.com/" target="_blank" rel="noreferrer" title="GitHub">
+          <a className="icon-button" href="https://github.com/spiros132/DES61501" target="_blank" rel="noreferrer" title="GitHub">
             <Github size={18} />
           </a>
         </div>
@@ -417,9 +417,4 @@ function SourceCard({ source }: { source: Source }) {
 export default function App() {
   return <ReactFlowProvider><AppContent /></ReactFlowProvider>;
 }
-
-
-
-
-
 
