@@ -263,7 +263,7 @@ function AppContent() {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark"><Network size={19} /></div>
-          <div><strong>Research Atlas</strong></div>
+          <div><strong>Who Cares?!</strong></div>
         </div>
         <div className="topbar-actions">
           <button className={`toolbar-button ${panel === 'explore' ? 'active' : ''}`}
