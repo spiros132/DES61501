@@ -4,7 +4,7 @@ import {
   MarkerType, type Edge, type Node, type NodeMouseHandler,
 } from '@xyflow/react';
 import {
-  BookOpen, ExternalLink, FileText, Filter, Github,
+  BookOpen, ExternalLink, FileText, Filter,
   Info, Layers3, Moon, Network, Search, Sun, X,
 } from 'lucide-react';
 import ResearchNode from './nodes/ResearchNode';
@@ -263,7 +263,7 @@ function AppContent() {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark"><Network size={19} /></div>
-          <div><strong>Who Cares?!</strong></div>
+          <div><strong>Who Cares: Caregiver Burden Map</strong></div>
         </div>
         <div className="topbar-actions">
           <button className={`toolbar-button ${panel === 'explore' ? 'active' : ''}`}
@@ -278,9 +278,6 @@ function AppContent() {
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
-          <a className="icon-button" href="https://github.com/spiros132/DES61501" target="_blank" rel="noreferrer" title="GitHub">
-            <Github size={18} />
-          </a>
         </div>
       </header>
 
