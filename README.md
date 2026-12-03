@@ -2,22 +2,6 @@
 
 A frontend-only, public, read-only visual research map built with React, TypeScript, Vite and React Flow.
 
-## Current experience
-
-- One research project: **When One Caregiver’s Burden Adds to Another**.
-- Automatically arranged map: research nodes form a loose central ring, while inputs and outputs are interspersed around the outside of the cloud.
-- Layout is calculated dynamically from component IDs and types using a deterministic seeded scatter and collision-aware packing. The positions stay stable between renders, and component coordinates are not stored in the JSON.
-- The map is the main screen. There is no project title or subtitle above the canvas.
-- Curved Bézier arrows can travel diagonally in any direction; arrowheads show relationship direction.
-- Subtle dashed ambient arrows and scattered dots in the canvas background suggest uncertainty and cross-currents without representing additional data connections.
-- Explore and Sources panels are hidden by default and opened with toolbar buttons.
-- The details inspector only appears after a visitor selects a component and can be closed.
-- Read-only graph: visitors can select components, pan and zoom, but cannot move, add, delete or reconnect graph items.
-- Light/dark theme preference is stored locally.
-- Source details, bibliographic information, research notes and external source links.
-- JSON data validated with Zod.
-- GitHub Pages deployment through GitHub Actions.
-
 ## Requirements
 
 - Node.js 20 or newer (the included GitHub Actions workflow uses Node.js 22)
@@ -69,6 +53,20 @@ Vite uses a relative asset base (`./`) so the built app works on GitHub Pages pr
 - All files under `public/` are publicly accessible. Do not commit confidential or unpublished sensitive research.
 - The site displays the supplied research data; it does not independently verify the sources or claims.
 - External sources are opened in a new tab. The app does not scrape external websites.
+
+## Roadmap
+
+This file includes the roadmap for this repository. Whenever an item is finished, please remove it from this file.
+
+- [ ] Edit the title so that it says, "Caregiver burdens".
+- [ ] Change icon to be a cloud or something similar to that.
+- [ ] Remove the footer.
+- [ ] If possible make the contrast between the boxes and the background a bit stronger.
+- [ ] If you hover / press on a node or interconnection, highlight the immediate neighbour nodes / interconnections. This should also put these on top so that the user can see it clearly.
+- [ ] Fix the github button to link correctly to the repository. The repository is `https://github.com/spiros132/DES61501`.
+- [ ] Optimise the map, now when we move around the map it doesn't lag that much, but when we zoom in / out of the map it lags a lot. (Make sure that the user experience is smooth)
+- [ ] Make the nodes a bit more apart, right now different interconnections / arrows are below the nodes and the user can't really see them.
+- [ ] Optional: Have different types of themes not only light / dark theme. (We should not replace the dark / light theme but rather add more themes)
 
 ## Diagram-inspired concepts
 
