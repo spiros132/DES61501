@@ -396,7 +396,6 @@ function AppContent() {
           </div>
         </aside>}
       </div>
-      <footer className="app-footer"><span>RESEARCH ATLAS</span><span>Built for transparent, traceable research</span></footer>
     </div>
   );
 }
