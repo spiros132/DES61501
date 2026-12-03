@@ -7,6 +7,8 @@ A frontend-only, public, read-only visual research map built with React, TypeScr
 - Node.js 20 or newer (the included GitHub Actions workflow uses Node.js 22)
 - npm 10 or newer
 
+There is no test, lint or separate typecheck step. `npm run build` (TypeScript build + Vite) is the full verification.
+
 ## Dependencies and installation
 
 Direct dependencies are pinned to exact versions to avoid unexpected major/minor updates during installation. React and React DOM are kept on the same 18.3.1 release; React Flow 12.8.5 is used with the React 18 peer API; Vite 6.0.7 is paired with `@vitejs/plugin-react` 4.3.4 (whose release notes explicitly add Vite 6 peer support). Rollup is overridden to 4.69.1, a published release, to avoid the unavailable 4.69.2 tarball reported during installation. The remaining versions are pinned to the original project versions rather than upgrading across major versions.
@@ -37,6 +39,13 @@ npm run dev
 npm run build
 npm run preview
 ```
+
+## Research data
+
+- All content lives in `public/research/mong-caregiver-burden-research.json`. The path is fixed as `PROJECT_FILE` in `src/App.tsx`.
+- Components use four types — `input`, `source`, `node`, `output` — and connections use `supports`, `contradicts`, `references`, `relates-to` or `derived-from`.
+- On load the file is validated against the Zod schemas in `src/types.ts`. Invalid fields, connections pointing at missing components, or `sourceIds` pointing at missing sources stop the map from rendering; the details are logged to the browser console.
+- Node positions are generated automatically at runtime, so there is no layout to maintain by hand.
 
 ## Deploy to GitHub Pages
 
