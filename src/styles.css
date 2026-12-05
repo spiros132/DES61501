@@ -396,3 +396,18 @@ a { color: inherit; }
 .node-status { font-size: 8.5px; }
 .react-flow__edge-path { filter: drop-shadow(0 0 1px rgba(50,60,80,.12)); }
 .react-flow__edge-textbg { rx: 4; ry: 4; }
+
+
+
+/* Hover/press neighbourhood focus: lift the active area, dim everything else. */
+.react-flow__node, .react-flow__edge { transition: opacity .15s ease; }
+.react-flow__node.dimmed, .react-flow__edge.dimmed { opacity: .22; }
+.react-flow__node.focus .research-node {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 8px 26px rgba(25,35,60,.20);
+}
+.react-flow__node.neighbour .research-node {
+  outline: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}

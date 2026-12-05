@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Frontend-only, read-only research map: React 18 + TypeScript + Vite 6 + React Flow 12 (`@xyflow/react`). Static GitHub Pages deploy; no backend, database, tests, linter or formatter.
+Frontend-only, read-only research map: React 19 + TypeScript 7 + Vite 8 + React Flow 13 (`@xyflow/react`). Static GitHub Pages deploy; no backend, database, tests, linter or formatter.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Frontend-only, read-only research map: React 18 + TypeScript + Vite 6 + React Fl
 - `npm run build` — the only verification step. Runs `tsc -b` then `vite build`; there is no separate typecheck, lint or test script.
 - `npm run preview` to check the production build.
 
-Node >= 20 (CI uses 22). Direct dependencies are pinned exactly and version pairing is deliberate (React 18 + React Flow 12, `@vitejs/plugin-react` 4 for Vite 6, rollup override 4.69.1). Do not bump versions.
+Node >= 20.19 (CI uses 22). Direct dependencies use caret ranges; keep react and react-dom on the same major (currently 19), and pair `@vitejs/plugin-react` with the installed Vite major. Upgrades are allowed — run `npm run build` to verify after any bump.
 
 ## Architecture
 

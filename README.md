@@ -4,27 +4,26 @@ A frontend-only, public, read-only visual research map built with React, TypeScr
 
 ## Requirements
 
-- Node.js 20 or newer (the included GitHub Actions workflow uses Node.js 22)
+- Node.js 20.19 or newer (the included GitHub Actions workflow uses Node.js 22)
 - npm 10 or newer
 
 There is no test, lint or separate typecheck step. `npm run build` (TypeScript build + Vite) is the full verification.
 
 ## Dependencies and installation
 
-Direct dependencies are pinned to exact versions to avoid unexpected major/minor updates during installation. React and React DOM are kept on the same 18.3.1 release; React Flow 12.8.5 is used with the React 18 peer API; Vite 6.0.7 is paired with `@vitejs/plugin-react` 4.3.4 (whose release notes explicitly add Vite 6 peer support). Rollup is overridden to 4.69.1, a published release, to avoid the unavailable 4.69.2 tarball reported during installation. The remaining versions are pinned to the original project versions rather than upgrading across major versions.
+Dependencies use caret ranges, so `npm install` picks up current compatible releases. React and React DOM track the same major (19); React Flow 13 supports React 18+ and pairs with Vite 8 via `@vitejs/plugin-react` 6; TypeScript 7 is the native (Go) compiler and builds in milliseconds. The previous rollup version override was removed — it was a workaround for an unavailable 4.69.2 tarball and is no longer needed. There are no pinned exact versions; after any upgrade, run the build to verify.
 
-| Package | Pinned version | Role |
+| Package | Version range | Role |
 |---|---:|---|
-| `react`, `react-dom` | `18.3.1` | UI runtime (kept in sync) |
-| `@xyflow/react` | `12.8.5` | Interactive graph canvas |
-| `lucide-react` | `0.468.0` | Icons |
-| `zod` | `3.24.1` | Data validation |
-| `vite` | `6.0.7` | Dev server and production bundler |
-| `@vitejs/plugin-react` | `4.3.4` | React transform / Fast Refresh; supports Vite 6 |
-| `typescript` | `5.7.2` | Type checking |
-| `@types/react` | `18.3.18` | React type definitions |
-| `@types/react-dom` | `18.3.5` | React DOM type definitions |
-| `rollup` override | `4.69.1` | Vite's bundler dependency |
+| `react`, `react-dom` | `^19.3.1` | UI runtime (kept in sync) |
+| `@xyflow/react` | `^13.0.3` | Interactive graph canvas |
+| `lucide-react` | `^1.87.0` | Icons |
+| `zod` | `^4.6.7` | Data validation |
+| `vite` | `^8.4.1` | Dev server and production bundler |
+| `@vitejs/plugin-react` | `^6.3.1` | React transform / Fast Refresh; supports Vite 8 |
+| `typescript` | `^7.0.2` | Type checking |
+| `@types/react` | `^19.3.3` | React type definitions |
+| `@types/react-dom` | `^19.3.0` | React DOM type definitions |
 
 ## Run locally
 
@@ -67,7 +66,6 @@ Vite uses a relative asset base (`./`) so the built app works on GitHub Pages pr
 
 This file includes the roadmap for this repository. Whenever an item is finished, please remove it from this file.
 
-- [ ] If you hover / press on a node or interconnection, highlight the immediate neighbour nodes / interconnections. This should also put these on top so that the user can see it clearly.
 - [ ] Optimise the map, now when we move around the map it doesn't lag that much, but when we zoom in / out of the map it lags a lot. (Make sure that the user experience is smooth)
 - [ ] Make the nodes a bit more apart, right now different interconnections / arrows are below the nodes and the user can't really see them.
 - [ ] Optional: Have different types of themes not only light / dark theme. (We should not replace the dark / light theme but rather add more themes)

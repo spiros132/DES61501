@@ -157,6 +157,7 @@ function AppContent() {
   const [panel, setPanel] = useState<'explore' | 'sources' | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -229,6 +230,43 @@ function AppContent() {
       labelStyle: { fill: 'var(--text)', fontSize: 10, fontWeight: 650 },
       labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.96 },
     }); }), [project, visibleIds, nodeCenters]);
+
+  // Hover/press focus: highlight the immediate neighbourhood and lift it above
+  // the dimmed rest. Selection acts as the fallback so touch devices and an
+  // open details panel keep their neighbourhood lit.
+  const focusId = hoverId ?? selected?.id ?? null;
+  const highlight = useMemo(() => {
+    if (!focusId) return { nodes, edges };
+    const focusNode = nodes.find((node) => node.id === focusId);
+    const focusEdge = edges.find((edge) => edge.id === focusId);
+    const nodeIds = new Set<string>();
+    const edgeIds = new Set<string>();
+    if (focusNode) {
+      nodeIds.add(focusNode.id);
+      edges.forEach((edge) => {
+        if (edge.source === focusNode.id || edge.target === focusNode.id) {
+          nodeIds.add(edge.source === focusNode.id ? edge.target : edge.source);
+          edgeIds.add(edge.id);
+        }
+      });
+    } else if (focusEdge) {
+      nodeIds.add(focusEdge.source);
+      nodeIds.add(focusEdge.target);
+      edges.forEach((edge) => {
+        if ([edge.source, edge.target].some((id) => nodeIds.has(id))) edgeIds.add(edge.id);
+      });
+    } else {
+      return { nodes, edges };
+    }
+    return {
+      nodes: nodes.map((node) => nodeIds.has(node.id)
+        ? { ...node, className: node.id === focusId ? 'focus' : 'neighbour', zIndex: 1000 }
+        : { ...node, className: 'dimmed', zIndex: 0 }),
+      edges: edges.map((edge) => edgeIds.has(edge.id)
+        ? { ...edge, className: 'edge-focus', zIndex: 1001 }
+        : { ...edge, className: 'dimmed' }),
+    };
+  }, [focusId, nodes, edges]);
 
   const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
     const component = project?.components.find((item) => item.id === node.id) ?? null;
@@ -352,8 +390,12 @@ function AppContent() {
             {loading ? <div className="center-state">Loading research...</div> :
               error ? <div className="center-state error-state"><Info size={22} /><strong>Unable to display research</strong><p>{error}</p></div> :
               !nodes.length ? <div className="center-state"><Search size={22} /><strong>No matching components</strong><p>Try changing your search or filters.</p></div> :
-              <ReactFlow key={filter + query} nodes={nodes} edges={edges} nodeTypes={nodeTypes}
-                onNodeClick={onNodeClick} fitView fitViewOptions={{ padding: 0.12, maxZoom: 1.08 }}
+              <ReactFlow key={filter + query} nodes={highlight.nodes} edges={highlight.edges} nodeTypes={nodeTypes}
+                onNodeClick={onNodeClick}
+                onNodeMouseEnter={(_, node) => setHoverId(node.id)}
+                onNodeMouseLeave={() => setHoverId(null)}
+                onEdgeMouseEnter={(_, edge) => setHoverId(edge.id)}
+                onEdgeMouseLeave={() => setHoverId(null)} fitView fitViewOptions={{ maxZoom: 1.08 }}
                 nodesDraggable={false} nodesConnectable={false} elementsSelectable={true}
                 panOnDrag zoomOnScroll zoomOnPinch minZoom={0.12} maxZoom={2}
                 proOptions={{ hideAttribution: true }}>
