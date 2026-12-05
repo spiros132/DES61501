@@ -394,13 +394,26 @@ a { color: inherit; }
 .node-title { font-size: 13px; line-height: 1.42; }
 .node-description { font-size: 10px; line-height: 1.48; }
 .node-status { font-size: 8.5px; }
-.react-flow__edge-path { filter: drop-shadow(0 0 1px rgba(50,60,80,.12)); }
+.react-flow__edge-path { stroke-linecap: round; stroke-linejoin: round; }
 .react-flow__edge-textbg { rx: 4; ry: 4; }
 
 
 
-/* Hover/press neighbourhood focus: lift the active area, dim everything else. */
+/* Hover/press neighbourhood focus: lift the active area, dim everything else.
+   While the user pans/zooms (`.interacting` on canvas-wrap) the extras park:
+   compositor hint active only mid-gesture, no transitions, no dimming. */
+.canvas-wrap.interacting .react-flow__viewport { will-change: transform; }
 .react-flow__node, .react-flow__edge { transition: opacity .15s ease; }
+.canvas-wrap.interacting .react-flow__node,
+.canvas-wrap.interacting .react-flow__edge { transition: none; }
+.canvas-wrap.interacting .react-flow__node.dimmed,
+.canvas-wrap.interacting .react-flow__edge.dimmed { opacity: 1; }
+/* Draw edge paths cheap while moving: no anti-aliasing or round joins mid-gesture. */
+.canvas-wrap.interacting .react-flow__edge-path {
+  shape-rendering: optimizeSpeed;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
 .react-flow__node.dimmed, .react-flow__edge.dimmed { opacity: .22; }
 .react-flow__node.focus .research-node {
   outline: 2px solid var(--accent);

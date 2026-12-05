@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Background, Controls, MiniMap, ReactFlow, ReactFlowProvider,
+  Controls, MiniMap, ReactFlow, ReactFlowProvider,
   MarkerType, type Edge, type Node, type NodeMouseHandler,
 } from '@xyflow/react';
 import {
@@ -158,6 +158,8 @@ function AppContent() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const [interacting, setInteracting] = useState(false);
+  const interactingRef = useRef(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -232,8 +234,21 @@ function AppContent() {
     }); }), [project, visibleIds, nodeCenters]);
 
   // Hover/press focus: highlight the immediate neighbourhood and lift it above
-  // the dimmed rest. Selection acts as the fallback so touch devices and an
-  // open details panel keep their neighbourhood lit.
+  // the dimmed rest. Hovering a node lights up its edges and neighbours; hovering
+  // an edge lights up only its two endpoints. Selection is the fallback so touch
+  // devices and an open details panel keep their neighbourhood lit.
+  // While the user pans or zooms, park the interactive extras: no hover-driven
+  // re-renders, no opacity transitions, no dimming. onMoveEnd always follows
+  // onMoveStart in React Flow, so the state can never get stuck.
+  const onMoveStart = useCallback(() => {
+    interactingRef.current = true;
+    setInteracting(true);
+  }, []);
+  const onMoveEnd = useCallback(() => {
+    interactingRef.current = false;
+    setInteracting(false);
+  }, []);
+
   const focusId = hoverId ?? selected?.id ?? null;
   const highlight = useMemo(() => {
     if (!focusId) return { nodes, edges };
@@ -252,9 +267,7 @@ function AppContent() {
     } else if (focusEdge) {
       nodeIds.add(focusEdge.source);
       nodeIds.add(focusEdge.target);
-      edges.forEach((edge) => {
-        if ([edge.source, edge.target].some((id) => nodeIds.has(id))) edgeIds.add(edge.id);
-      });
+      edgeIds.add(focusEdge.id);
     } else {
       return { nodes, edges };
     }
@@ -364,7 +377,7 @@ function AppContent() {
         </aside>}
 
         <main className="main-area">
-          <div className="canvas-wrap">
+          <div className={`canvas-wrap${interacting ? ' interacting' : ''}`}>
             <svg className="ambient-graphics" viewBox="0 0 1400 900" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <marker id="ambient-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
@@ -392,16 +405,17 @@ function AppContent() {
               !nodes.length ? <div className="center-state"><Search size={22} /><strong>No matching components</strong><p>Try changing your search or filters.</p></div> :
               <ReactFlow key={filter + query} nodes={highlight.nodes} edges={highlight.edges} nodeTypes={nodeTypes}
                 onNodeClick={onNodeClick}
-                onNodeMouseEnter={(_, node) => setHoverId(node.id)}
+                onMoveStart={onMoveStart}
+                onMoveEnd={onMoveEnd}
+                onNodeMouseEnter={(_, node) => { if (!interactingRef.current) setHoverId(node.id); }}
                 onNodeMouseLeave={() => setHoverId(null)}
-                onEdgeMouseEnter={(_, edge) => setHoverId(edge.id)}
+                onEdgeMouseEnter={(_, edge) => { if (!interactingRef.current) setHoverId(edge.id); }}
                 onEdgeMouseLeave={() => setHoverId(null)} fitView fitViewOptions={{ maxZoom: 1.08 }}
                 nodesDraggable={false} nodesConnectable={false} elementsSelectable={true}
-                panOnDrag zoomOnScroll zoomOnPinch minZoom={0.12} maxZoom={2}
+                panOnDrag zoomOnScroll zoomOnPinch minZoom={0.12} maxZoom={1.0}
                 proOptions={{ hideAttribution: true }}>
-                <Background color="var(--grid)" gap={22} size={1} />
                 <Controls showInteractive={false} />
-                <MiniMap pannable zoomable nodeColor={(node) => {
+                <MiniMap pannable nodeColor={(node) => {
                   const type = (node.data as { componentType?: string }).componentType;
                   return type === 'input' ? '#4387d7' : type === 'output' ? '#269b70' : '#9674d4';
                 }} />

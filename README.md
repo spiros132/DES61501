@@ -66,7 +66,6 @@ Vite uses a relative asset base (`./`) so the built app works on GitHub Pages pr
 
 This file includes the roadmap for this repository. Whenever an item is finished, please remove it from this file.
 
-- [ ] Optimise the map, now when we move around the map it doesn't lag that much, but when we zoom in / out of the map it lags a lot. (Make sure that the user experience is smooth)
 - [ ] Make the nodes a bit more apart, right now different interconnections / arrows are below the nodes and the user can't really see them.
 - [ ] Optional: Have different types of themes not only light / dark theme. (We should not replace the dark / light theme but rather add more themes)
 
