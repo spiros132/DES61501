@@ -6,7 +6,7 @@
   background: #f6f7fb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #f6f7fb;
+  --bg: #e8ebf3;
   --panel: #ffffff;
   --panel-soft: #f8f9fc;
   --text: #20283a;
@@ -18,7 +18,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111522;
+  --bg: #0c0f1a;
   --panel: #191f2e;
   --panel-soft: #202738;
   --text: #e8ebf4;
