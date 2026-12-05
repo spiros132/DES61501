@@ -67,7 +67,6 @@ Vite uses a relative asset base (`./`) so the built app works on GitHub Pages pr
 
 This file includes the roadmap for this repository. Whenever an item is finished, please remove it from this file.
 
-- [ ] Change icon to be a cloud or something similar to that.
 - [ ] If possible make the contrast between the boxes and the background a bit stronger.
 - [ ] If you hover / press on a node or interconnection, highlight the immediate neighbour nodes / interconnections. This should also put these on top so that the user can see it clearly.
 - [ ] Optimise the map, now when we move around the map it doesn't lag that much, but when we zoom in / out of the map it lags a lot. (Make sure that the user experience is smooth)

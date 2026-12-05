@@ -5,7 +5,7 @@ import {
 } from '@xyflow/react';
 import {
   BookOpen, ExternalLink, FileText, Filter,
-  Info, Layers3, Moon, Network, Search, Sun, X,
+  Cloud, Info, Layers3, Moon, Search, Sun, X,
 } from 'lucide-react';
 import ResearchNode from './nodes/ResearchNode';
 import type { ResearchProject, ResearchComponent, Source } from './types';
@@ -262,7 +262,7 @@ function AppContent() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <div className="brand-mark"><Network size={19} /></div>
+          <div className="brand-mark"><Cloud size={19} /></div>
           <div><strong>Who Cares: Caregiver Burden Map</strong></div>
         </div>
         <div className="topbar-actions">
