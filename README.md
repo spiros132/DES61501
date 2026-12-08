@@ -66,7 +66,6 @@ Vite uses a relative asset base (`./`) so the built app works on GitHub Pages pr
 
 This file includes the roadmap for this repository. Whenever an item is finished, please remove it from this file.
 
-- [ ] Make the nodes a bit more apart, right now different interconnections / arrows are below the nodes and the user can't really see them.
 - [ ] Optional: Have different types of themes not only light / dark theme. (We should not replace the dark / light theme but rather add more themes)
 
 ## Diagram-inspired concepts

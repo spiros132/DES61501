@@ -30,7 +30,7 @@ const relationshipLabels: Record<string, string> = {
  */
 const NODE_W = 260;
 const NODE_H = 188;
-const NODE_GAP = 38;
+const NODE_GAP = 96;
 
 function seededUnit(value: string, salt = 0): number {
   let hash = 2166136261 ^ salt;
@@ -88,10 +88,12 @@ function packWithoutOverlap(
   return placed;
 }
 
-function arrangeComponents(
+// Every node position is computed once per loaded project; filtering and
+// search reuse the cached positions instead of re-packing the visible set.
+function computePositions(
   components: ResearchComponent[],
   connections: ResearchProject['connections'],
-): Node[] {
+): Map<string, { x: number; y: number }> {
   const terminalOutputIds = new Set(
     components
       .filter((component) => component.type === 'output')
@@ -112,9 +114,14 @@ function arrangeComponents(
   const corePositions = packWithoutOverlap(inside, new Map(), 0);
   const outerStartRadius = Math.max(1060, Math.sqrt(inside.length) * 210);
   const outerPositions = packWithoutOverlap(outside, corePositions, outerStartRadius);
-  const positions = new Map([...corePositions, ...outerPositions]);
+  return new Map([...corePositions, ...outerPositions]);
+}
 
-  return components.map((component) => {
+function arrangeComponents(
+  visibleComponents: ResearchComponent[],
+  positions: Map<string, { x: number; y: number }>,
+): Node[] {
+  return visibleComponents.map((component) => {
     const center = positions.get(component.id) ?? { x: 0, y: 0 };
     return {
       id: component.id,
@@ -192,22 +199,24 @@ function AppContent() {
     });
   }, [project, filter, query]);
 
+  // Card centers come straight from the cached positions (position + NODE_W/2).
+  const positions = useMemo(
+    () => project
+      ? computePositions(project.components, project.connections)
+      : new Map<string, { x: number; y: number }>(),
+    [project],
+  );
+
   const nodes: Node[] = useMemo(
-    () => arrangeComponents(visibleComponents, project?.connections ?? []),
-    [visibleComponents, project],
+    () => arrangeComponents(visibleComponents, positions),
+    [visibleComponents, positions],
   );
 
   const visibleIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
-  const nodeCenters = useMemo(() => new Map<string, { x: number; y: number }>(
-    nodes.map((node) => [node.id, {
-      x: node.position.x + NODE_W / 2,
-      y: node.position.y + NODE_H / 2,
-    }] as const),
-  ), [nodes]);
-  const edges: Edge[] = useMemo(() => (project?.connections ?? [])
-    .filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target))
+  // Edge descriptors are static per project; per keystroke we only filter.
+  const allEdges: Edge[] = useMemo(() => (project?.connections ?? [])
     .map((edge) => {
-      const handles = nearestHandles(nodeCenters.get(edge.source)!, nodeCenters.get(edge.target)!);
+      const handles = nearestHandles(positions.get(edge.source)!, positions.get(edge.target)!);
       return ({
       id: edge.id,
       source: edge.source,
@@ -231,7 +240,12 @@ function AppContent() {
         : edge.relationship === 'references' ? '#4387d7' : '#9674d4' },
       labelStyle: { fill: 'var(--text)', fontSize: 10, fontWeight: 650 },
       labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.96 },
-    }); }), [project, visibleIds, nodeCenters]);
+    }); }), [project, positions]);
+
+  const edges: Edge[] = useMemo(
+    () => allEdges.filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target)),
+    [allEdges, visibleIds],
+  );
 
   // Hover/press focus: highlight the immediate neighbourhood and lift it above
   // the dimmed rest. Hovering a node lights up its edges and neighbours; hovering
