@@ -1,0 +1,267 @@
+{
+  "ui": {
+    "brand": "Who Cares: Caregiver Burden Map",
+    "explore": "Explore",
+    "sources": "Sources",
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode",
+    "closePanel": "Close panel",
+    "closeDetails": "Close details",
+    "clearSearch": "Clear search",
+    "mapNav": "MAP NAVIGATION",
+    "referenceLibrary": "REFERENCE LIBRARY",
+    "searchComponents": "Search components...",
+    "searchSources": "Search sources...",
+    "showComponents": "SHOW COMPONENTS",
+    "filterAll": "All components",
+    "filterInputs": "Actor inputs",
+    "filterSources": "Sources / evidence",
+    "filterNodes": "Research nodes",
+    "filterOutputs": "Outputs",
+    "panelHelp": "Select any item on the map to inspect its evidence and connected components.",
+    "noMatchingSources": "No matching sources.",
+    "sidebarFooter": "Public research · Read-only",
+    "loadErrorHeading": "Unable to display research",
+    "noMatchesHeading": "No matching components",
+    "noMatchesHint": "Try changing your search or filters.",
+    "mapHint": "Select a component to explore its details",
+    "selectedEyebrow": "SELECTED COMPONENT",
+    "detailsHeading": "Details",
+    "noDescription": "No description provided.",
+    "headingStatus": "STATUS",
+    "headingEvidence": "EVIDENCE SUMMARY",
+    "headingConfidence": "CONFIDENCE",
+    "headingSources": "SOURCES",
+    "headingConnected": "CONNECTED COMPONENTS",
+    "noSourcesLinked": "No sources linked directly to this component.",
+    "noConnected": "No connected components.",
+    "researchNotes": "Research notes",
+    "openSource": "Open original source",
+    "sourceTypes": {
+      "Survey report": "Survey report",
+      "Government survey report": "Government survey report",
+      "Peer-reviewed journal article": "Peer-reviewed journal article",
+      "Government press release": "Government press release",
+      "Research report": "Research report",
+      "News article": "News article",
+      "News article reporting survey findings": "News article reporting survey findings",
+      "News investigation": "News investigation"
+    },
+    "relationships": {
+      "supports": "Supports",
+      "contradicts": "Contradicts",
+      "references": "References",
+      "relates-to": "Relates to",
+      "derived-from": "Derived from"
+    },
+    "typeLabels": {
+      "input": "ACTOR / INPUT",
+      "source": "SOURCE / EVIDENCE",
+      "node": "IDEA / SYSTEM FACTOR",
+      "output": "CONSEQUENCE"
+    }
+  },
+  "research": {
+    "components": {
+      "input-ref-01": {
+        "title": "Owner responsibility survey (2025)",
+        "description": "59.4% identified lack of owner awareness or responsibility as a cause of abandonment."
+      },
+      "input-ref-02": {
+        "title": "National animal welfare survey (2025)",
+        "description": "17.9% had considered giving up a pet; reported reasons include behaviour, costs and illness."
+      },
+      "input-ref-03": {
+        "title": "Pet caregiver burden study (2025)",
+        "description": "Evidence about severe caregiver burden, sudden illness, practical support and veterinary communication."
+      },
+      "input-ref-04": {
+        "title": "Pet insurance improvement plan (2023)",
+        "description": "Cited evidence on the financial burden of veterinary fees."
+      },
+      "input-ref-05": {
+        "title": "Pet insurance market report (2023)",
+        "description": "Context for limited insurance coverage and variation in veterinary procedure prices."
+      },
+      "input-ref-06": {
+        "title": "Animals left at veterinary clinics (2025)",
+        "description": "Reports on the legal and practical position of animals left at veterinary clinics."
+      },
+      "input-ref-07": {
+        "title": "Animal Protection Act amendment (2026)",
+        "description": "Government announcement concerning the amendment expected to take effect for this issue in October 2027."
+      },
+      "input-ref-08": {
+        "title": "Private shelter funding survey (2022)",
+        "description": "Survey findings on donation reliance, operators' personal funding and single-person operations."
+      },
+      "input-ref-09": {
+        "title": "Private shelter regulation investigation (2023)",
+        "description": "Reports land-use and building compliance barriers affecting private shelters."
+      },
+      "input-ref-10": {
+        "title": "Jangheung public shelter case (2026)",
+        "description": "A reported example of public shelter capacity pressure."
+      },
+      "node-story": {
+        "title": "Illustrative case: Mong’s journey through the care system",
+        "description": "The report’s story follows Jiwon as dog-owner pressures build, Dr. Park as the veterinarian left caring for an unclaimed patient, and Ms. Lee as a shelter caregiver who takes Mong despite limited resources and regulatory uncertainty. This vignette helps explain the relationships; it is an example, not a fourth actor category or a measured input.",
+        "status": "Illustrative story from the report · not a measured input"
+      },
+      "node-caregiver": {
+        "title": "Caregiver burden accumulates",
+        "description": "Financial pressure, emotional strain, limited practical support and sudden illness can combine to make continued care difficult.",
+        "status": "Evidence-supported theme",
+        "evidenceSummary": "The supplied article cites survey and study findings on relinquishment considerations, severe caregiver burden, veterinary fees and practical support."
+      },
+      "node-vet": {
+        "title": "Veterinary clinics absorb unresolved care responsibilities",
+        "description": "When an owner stops responding, the clinic may continue caring for the animal while facing unpaid costs and limited routes to transfer responsibility.",
+        "status": "System pressure"
+      },
+      "node-private": {
+        "title": "Private shelters operate with limited resources",
+        "description": "Donation dependence, operators' personal contributions, single-person operations and regulatory barriers can constrain private shelter capacity.",
+        "status": "Evidence-supported theme"
+      },
+      "node-public": {
+        "title": "Public shelter capacity is also constrained",
+        "description": "Public centres may face capacity pressures, meaning transfer to public care is not necessarily a simple solution.",
+        "status": "Documented example"
+      },
+      "node-central": {
+        "title": "Individual responsibility alone is an incomplete explanation",
+        "description": "The dog owner, veterinarian and shelter each face different responsibilities and constraints. The report’s central argument is that abandonment and care breakdown should be understood across this wider system, not through owner responsibility alone.",
+        "status": "Central argument",
+        "evidenceSummary": "The article does not remove responsibility from pet owners. It argues that abandonment should also be understood in the context of overlapping financial, emotional, professional, regulatory and capacity constraints."
+      },
+      "output-insight": {
+        "title": "Care burdens can transfer from one caregiver to another",
+        "description": "Care responsibilities can shift from a dog owner to a veterinary clinic and then toward a public or private shelter. Each receiving caregiver may already be managing their own constraints.",
+        "status": "Main research insight"
+      },
+      "output-question": {
+        "title": "What makes giving up a dog seem like a relieving option?",
+        "description": "A question for further investigation: what support, affordability measures, veterinary communication, legal pathways and shelter capacity would help prevent care pressures from reaching a breaking point?",
+        "status": "Open research question"
+      },
+      "node-everyday-load": {
+        "title": "Everyday load, tipping point and breaking point",
+        "description": "The report diagram frames burden as an accumulation: everyday demands can build toward a tipping point and, if pressures remain unresolved, a breaking point.",
+        "status": "Conceptual framing in the report diagram"
+      },
+      "node-vet-workload": {
+        "title": "Busy, short-staffed veterinary workload",
+        "description": "The report diagram places clinic workload alongside owner complaints and unresolved cases, showing how routine clinical duties can overlap with additional care responsibilities.",
+        "status": "Theme shown in the report diagram"
+      },
+      "node-owner-complaints": {
+        "title": "Owner complaints and emotional strain",
+        "description": "The report diagram identifies owner complaints and the emotional pressure around clinic interactions as part of the veterinarian-side burden.",
+        "status": "Theme shown in the report diagram"
+      },
+      "node-daily-costs": {
+        "title": "Daily care costs and sudden veterinary costs",
+        "description": "The report distinguishes ongoing daily care costs from sudden veterinary expenses. Together, these may add financial and emotional pressure for a dog owner.",
+        "status": "Owner-side pressure · supported by linked sources"
+      },
+      "node-coping-limit": {
+        "title": "When an owner can no longer cope",
+        "description": "The report diagram connects financial pressure with practical or housing constraints and depicts a point at which an owner may feel unable to continue care.",
+        "status": "Potential transition point in the care pathway"
+      },
+      "node-shelter-capacity": {
+        "title": "No room for more: shelter capacity pressure",
+        "description": "The report diagram shows a clinic seeking a place for an animal while shelter caregivers face limited room and resources. A transfer request does not guarantee that space is available.",
+        "status": "Shared pressure across public and private shelters"
+      },
+      "node-shelter-funding": {
+        "title": "Different shelter models, different funding pressures",
+        "description": "The report diagram distinguishes tax-funded public shelters from privately funded shelters. Their funding structures differ, but both can face limits on available capacity.",
+        "status": "Public / private distinction in the report diagram"
+      },
+      "node-single-operator": {
+        "title": "Private shelter workload concentrated in one operator",
+        "description": "The report diagram highlights the pressure that can arise when a private shelter is run by one person, alongside limited funding and available space.",
+        "status": "Private-shelter theme · linked to survey evidence"
+      },
+      "node-euthanasia-pressure": {
+        "title": "Euthanasia pressure",
+        "description": "The report diagram links a lack of available shelter space with euthanasia pressure. It is presented here as a potential consequence in the mapped pathway, not as an inevitable outcome.",
+        "status": "Potential consequence shown in the report diagram"
+      },
+      "output-animal-welfare": {
+        "title": "Potential consequences for animal welfare and abandonment",
+        "description": "The report diagram identifies animal-welfare risks and abandonment as potential consequences when care needs cannot be resolved across owners, clinics and shelters. The pathway is not presented as inevitable.",
+        "status": "Potential consequence"
+      },
+      "input-dog-owner": {
+        "title": "Dog owner",
+        "description": "The person responsible for a dog’s everyday care and decisions. Relevant pressures in the report include ongoing care costs, unexpected veterinary bills, behavioural challenges and limited practical support. These are possible pressures, not assumptions about every owner.",
+        "status": "Actor perspective · owner-side care and decisions"
+      },
+      "input-veterinarian": {
+        "title": "Veterinarian",
+        "description": "The clinical-care perspective. The report diagram highlights busy, short-staffed clinic workload, owner complaints and the extra responsibility that can arise when an animal is left at a clinic.",
+        "status": "Actor perspective · clinical care and clinic workload"
+      },
+      "input-shelter": {
+        "title": "Shelter",
+        "description": "The receiving-care perspective, covering both public and private shelters. The report distinguishes tax-funded public shelters from privately funded shelters and highlights limited space, funding, staffing and regulatory constraints.",
+        "status": "Actor perspective · public and private shelter capacity"
+      }
+    },
+    "sources": {
+      "ref-01": {
+        "description": "Survey report cited for the finding that 59.4% of surveyed pet owners identified a lack of owner awareness or responsibility as a cause of abandonment.",
+        "tags": ["South Korea", "pet ownership", "abandonment", "owner responsibility"],
+        "notes": "Used in the article's discussion of public explanations for companion-animal abandonment."
+      },
+      "ref-02": {
+        "description": "National survey cited for the finding that 17.9% of pet owners had considered giving up their animal, and for reasons including behavioural problems, unexpected costs, and illness or accidents.",
+        "tags": ["South Korea", "animal welfare", "survey", "relinquishment"],
+        "notes": "The article reports 17.9% had considered giving up a pet and cites 23.7% for illness or accident as a reason."
+      },
+      "ref-03": {
+        "description": "Study cited for the prevalence and correlates of pet caregiver burden, including severe burden, sudden illness, practical support, and communication with veterinarians.",
+        "tags": ["caregiver burden", "veterinary care", "South Korea", "social support"],
+        "notes": "Journal citation supplied as volume 21, article 331. DOI: 10.1186/s12917-025-04787-9."
+      },
+      "ref-04": {
+        "description": "Press release cited for the statement that approximately eight in ten pet owners find veterinary fees burdensome.",
+        "tags": ["pet insurance", "veterinary costs", "financial burden"],
+        "notes": "The article attributes the veterinary-fee burden statistic to this press release."
+      },
+      "ref-05": {
+        "description": "Report cited in support of the discussion that pet insurance coverage is limited and veterinary procedure prices can vary between clinics.",
+        "tags": ["pet insurance", "veterinary pricing", "insurance market"],
+        "notes": "The supplied reference did not include a direct report URL. The institute homepage is used here; replace it with the report's exact landing page or PDF URL if available."
+      },
+      "ref-06": {
+        "description": "Article cited for the legal and administrative difficulty involving animals left at veterinary clinics and the reported limits on transfer to public animal protection centres under the then-current framework.",
+        "tags": ["veterinary clinics", "abandonment law", "animal protection centres"],
+        "notes": "Represents the situation described in the supplied article before the later statutory amendment takes effect."
+      },
+      "ref-07": {
+        "description": "Government announcement cited for the Animal Protection Act amendment that the article says will include animals left at veterinary clinics as abandonment from October 2027.",
+        "tags": ["Animal Protection Act", "legislation", "veterinary clinics", "2027"],
+        "notes": "The effective date is reported in the supplied article as October 2027. Check the official amendment and commencement provisions when updating this research."
+      },
+      "ref-08": {
+        "description": "Article reporting a survey of 95 private shelters, cited for the shares of operating funds from donations and operators' own money and the proportion run by one person.",
+        "tags": ["private shelters", "funding", "animal welfare", "South Korea"],
+        "notes": "The supplied article reports approximately 52% of operating funds from donations, 41% from operators' own money, and around 42% operated by one person."
+      },
+      "ref-09": {
+        "description": "Investigation cited for the finding that around eight in ten private shelters faced land-use or building compliance problems that made registration difficult.",
+        "tags": ["private shelters", "land use", "building regulations", "registration"],
+        "notes": "Used to contextualize the regulatory barriers faced by informal or unregistered private shelters."
+      },
+      "ref-10": {
+        "description": "News report cited as a documented example of severe pressure and controversy at a public animal shelter in Jangheung, including a reported occupancy of 158 animals in a facility designed for 60.",
+        "tags": ["public shelters", "Jangheung", "overcrowding", "animal welfare"],
+        "notes": "The supplied article uses this case to illustrate capacity pressures in public animal protection facilities."
+      }
+    }
+  }
+}

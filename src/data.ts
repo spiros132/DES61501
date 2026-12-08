@@ -1,6 +1,9 @@
-import { ProjectSchema, type ResearchProject } from './types';
+import {
+  ProjectSchema, I18nSchema,
+  type RawProject, type ResearchProject, type I18n,
+} from './types';
 
-export async function loadProject(path: string): Promise<ResearchProject> {
+export async function loadProject(path: string): Promise<RawProject> {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`Could not load research data (${response.status}).`);
   const raw: unknown = await response.json();
@@ -20,8 +23,52 @@ export async function loadProject(path: string): Promise<ResearchProject> {
   return result.data;
 }
 
-export async function loadProjectIndex(): Promise<{ id: string; title: string; file: string }[]> {
-  const response = await fetch(`${import.meta.env.BASE_URL}research/index.json`);
-  if (!response.ok) throw new Error('Could not load the research project index.');
-  return response.json();
+export async function loadI18n(path: string): Promise<I18n> {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`Could not load translations (${response.status}).`);
+  const raw: unknown = await response.json();
+  const result = I18nSchema.safeParse(raw);
+  if (!result.success) {
+    console.error('Translation file validation errors:', result.error.flatten());
+    throw new Error('This translation file has invalid data. Check the browser console for details.');
+  }
+  return result.data;
+}
+
+/** Merges the language file over the research structure into the resolved
+ * project the UI renders. Missing keys fall back to the raw id / empty text. */
+export function resolveProject(project: RawProject, strings: I18n): ResearchProject {
+  const texts = strings.research;
+  Object.keys(texts.components).forEach((id) => {
+    if (!project.components.some((component) => component.id === id)) {
+      console.warn(`i18n: component "${id}" not found in the research data.`);
+    }
+  });
+  Object.keys(texts.sources).forEach((id) => {
+    if (!project.sources.some((source) => source.id === id)) {
+      console.warn(`i18n: source "${id}" not found in the research data.`);
+    }
+  });
+  return {
+    id: project.id,
+    components: project.components.map((component) => {
+      const text = texts.components[component.id];
+      return {
+        ...component,
+        title: text?.title ?? component.id,
+        description: text?.description ?? '',
+      };
+    }),
+    connections: project.connections,
+    sources: project.sources.map((source) => {
+      const text = texts.sources[source.id];
+      return {
+        ...source,
+        sourceType: strings.ui.sourceTypes[source.sourceType] ?? source.sourceType,
+        description: text?.description ?? '',
+        tags: text?.tags ?? source.tags,
+        notes: text?.notes,
+      };
+    }),
+  };
 }

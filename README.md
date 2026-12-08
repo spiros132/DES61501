@@ -42,6 +42,7 @@ npm run preview
 ## Research data
 
 - All content lives in `public/research/mong-caregiver-burden-research.json`. The path is fixed as `PROJECT_FILE` in `src/App.tsx`.
+- Display text lives in `public/i18n/en.json` and `public/i18n/ko.json`, keyed by component/source/connection id; the research file holds only structure and citation data. The header toggle switches language, and the choice persists in `localStorage`.
 - Components use four types — `input`, `source`, `node`, `output` — and connections use `supports`, `contradicts`, `references`, `relates-to` or `derived-from`.
 - On load the file is validated against the Zod schemas in `src/types.ts`. Invalid fields, connections pointing at missing components, or `sourceIds` pointing at missing sources stop the map from rendering; the details are logged to the browser console.
 - Node positions are generated automatically at runtime, so there is no layout to maintain by hand.

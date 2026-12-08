@@ -7,14 +7,15 @@ export type ResearchNodeData = {
   title: string;
   description: string;
   componentType: ComponentType;
+  typeLabel: string;
   status?: string;
 };
 
 const config = {
-  input: { label: 'ACTOR / INPUT', className: 'owner-input', Icon: UserRound },
-  source: { label: 'SOURCE / EVIDENCE', className: 'source', Icon: BookOpen },
-  node: { label: 'IDEA / SYSTEM FACTOR', className: 'hypothesis', Icon: Lightbulb },
-  output: { label: 'CONSEQUENCE', className: 'finding', Icon: Flag },
+  input: { className: 'owner-input', Icon: UserRound },
+  source: { className: 'source', Icon: BookOpen },
+  node: { className: 'hypothesis', Icon: Lightbulb },
+  output: { className: 'finding', Icon: Flag },
 };
 
 function ResearchNode({ data, selected }: NodeProps) {
@@ -28,7 +29,7 @@ function ResearchNode({ data, selected }: NodeProps) {
       <Handle id="target-right" type="target" position={Position.Right} />
       <Handle id="target-bottom" type="target" position={Position.Bottom} />
       <Handle id="target-left" type="target" position={Position.Left} />
-      <div className="node-kicker"><Icon size={13} /> {item.label}</div>
+      <div className="node-kicker"><Icon size={13} /> {nodeData.typeLabel}</div>
       <div className="node-title">{nodeData.title}</div>
       {nodeData.description && <div className="node-description">{nodeData.description}</div>}
       {nodeData.status && <span className="node-status">{nodeData.status}</span>}

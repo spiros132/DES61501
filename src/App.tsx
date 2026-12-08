@@ -8,19 +8,11 @@ import {
   Cloud, Info, Layers3, Moon, Search, Sun, X,
 } from 'lucide-react';
 import ResearchNode from './nodes/ResearchNode';
-import type { ResearchProject, ResearchComponent, Source } from './types';
-import { loadProject } from './data';
+import type { I18n, RawProject, ResearchProject, ResearchComponent, Source, Ui, TypeLabels } from './types';
+import { loadProject, loadI18n, resolveProject } from './data';
 
 const nodeTypes = { research: ResearchNode };
 const PROJECT_FILE = 'research/mong-caregiver-burden-research.json';
-
-const relationshipLabels: Record<string, string> = {
-  supports: 'Supports',
-  contradicts: 'Contradicts',
-  references: 'References',
-  'relates-to': 'Relates to',
-  'derived-from': 'Derived from',
-};
 
 /**
  * Stable seeded scatter + rectangle collision packing.
@@ -120,6 +112,7 @@ function computePositions(
 function arrangeComponents(
   visibleComponents: ResearchComponent[],
   positions: Map<string, { x: number; y: number }>,
+  typeLabels: TypeLabels,
 ): Node[] {
   return visibleComponents.map((component) => {
     const center = positions.get(component.id) ?? { x: 0, y: 0 };
@@ -132,6 +125,7 @@ function arrangeComponents(
         title: component.title,
         description: component.description,
         componentType: component.type,
+        typeLabel: typeLabels[component.type],
         status: component.status,
       },
       draggable: false,
@@ -156,8 +150,12 @@ function nearestHandles(
     : { sourceHandle: 'source-top', targetHandle: 'target-bottom' };
 }
 function AppContent() {
-  const [project, setProject] = useState<ResearchProject | null>(null);
+  const [raw, setRaw] = useState<RawProject | null>(null);
+  const [strings, setStrings] = useState<{ en: I18n; ko: I18n } | null>(null);
   const [selected, setSelected] = useState<ResearchComponent | null>(null);
+  const [lang, setLang] = useState<'en' | 'ko'>(() =>
+    localStorage.getItem('research-atlas-lang') === 'ko' ? 'ko' : 'en',
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     localStorage.getItem('research-atlas-theme') === 'dark' ? 'dark' : 'light',
   );
@@ -175,10 +173,31 @@ function AppContent() {
     localStorage.setItem('research-atlas-theme', theme);
   }, [theme]);
 
+  const t = strings?.[lang] ?? null;
+  const project = useMemo(
+    () => raw && t ? resolveProject(raw, t) : null,
+    [raw, t],
+  );
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    localStorage.setItem('research-atlas-lang', lang);
+    if (t) document.title = t.ui.brand;
+  }, [lang, t]);
+
   useEffect(() => {
     let active = true;
-    loadProject(`${import.meta.env.BASE_URL}${PROJECT_FILE}`)
-      .then((data) => { if (active) setProject(data); })
+    const base = import.meta.env.BASE_URL;
+    Promise.all([
+      loadProject(`${base}${PROJECT_FILE}`),
+      loadI18n(`${base}i18n/en.json`),
+      loadI18n(`${base}i18n/ko.json`),
+    ])
+      .then(([data, en, ko]) => {
+        if (!active) return;
+        setRaw(data);
+        setStrings({ en, ko });
+      })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'An unexpected error occurred.');
       })
@@ -208,8 +227,10 @@ function AppContent() {
   );
 
   const nodes: Node[] = useMemo(
-    () => arrangeComponents(visibleComponents, positions),
-    [visibleComponents, positions],
+    () => project
+      ? arrangeComponents(visibleComponents, positions, t!.ui.typeLabels)
+      : [],
+    [project, t, visibleComponents, positions],
   );
 
   const visibleIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
@@ -223,7 +244,7 @@ function AppContent() {
       target: edge.target,
       sourceHandle: handles.sourceHandle,
       targetHandle: handles.targetHandle,
-      label: relationshipLabels[edge.relationship] ?? edge.relationship,
+      label: t?.ui.relationships[edge.relationship] ?? edge.relationship,
       type: 'default',
       animated: false,
       selectable: false,
@@ -240,7 +261,7 @@ function AppContent() {
         : edge.relationship === 'references' ? '#4387d7' : '#9674d4' },
       labelStyle: { fill: 'var(--text)', fontSize: 10, fontWeight: 650 },
       labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.96 },
-    }); }), [project, positions]);
+    }); }), [project, positions, t]);
 
   const edges: Edge[] = useMemo(
     () => allEdges.filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target)),
@@ -319,6 +340,32 @@ function AppContent() {
       .toLowerCase().includes(query.toLowerCase()),
   );
 
+  // Before the language files arrive there is nothing to translate yet; the
+  // flash is brief and any load error surfaces here in English.
+  if (!t) {
+    return (
+      <div className="app-shell">
+        <main className="main-area">
+          <div className="center-state">
+            {error
+              ? <><Info size={22} /><strong>Unable to load the site</strong><p>{error}</p></>
+              : loading ? '…' : <><Info size={22} /><strong>Unable to load the site</strong><p>{error || 'No content.'}</p></>}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="app-shell">
+        <main className="main-area">
+          <div className="center-state error-state"><Info size={22} /><strong>{t.ui.loadErrorHeading}</strong><p>{error}</p></div>
+        </main>
+      </div>
+    );
+  }
+
   const togglePanel = (next: 'explore' | 'sources') => {
     setPanel((current) => current === next ? null : next);
   };
@@ -328,18 +375,22 @@ function AppContent() {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark"><Cloud size={19} /></div>
-          <div><strong>Who Cares: Caregiver Burden Map</strong></div>
+          <div><strong>{t.ui.brand}</strong></div>
         </div>
         <div className="topbar-actions">
           <button className={`toolbar-button ${panel === 'explore' ? 'active' : ''}`}
             onClick={() => togglePanel('explore')} aria-pressed={panel === 'explore'}>
-            <Layers3 size={15} /> Explore
+            <Layers3 size={15} /> {t.ui.explore}
           </button>
           <button className={`toolbar-button ${panel === 'sources' ? 'active' : ''}`}
             onClick={() => togglePanel('sources')} aria-pressed={panel === 'sources'}>
-            <BookOpen size={15} /> Sources
+            <BookOpen size={15} /> {t.ui.sources}
           </button>
-          <button className="icon-button" title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+          <button className="toolbar-button"
+            onClick={() => setLang(lang === 'en' ? 'ko' : 'en')}>
+            {lang === 'en' ? '한국어' : 'English'}
+          </button>
+          <button className="icon-button" title={theme === 'light' ? t.ui.toDark : t.ui.toLight}
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
@@ -349,24 +400,24 @@ function AppContent() {
       <div className="workspace">
         {panel && <aside className="sidebar">
           <div className="panel-heading">
-            <div><span className="eyebrow">{panel === 'explore' ? 'MAP NAVIGATION' : 'REFERENCE LIBRARY'}</span>
-              <h2>{panel === 'explore' ? 'Explore' : 'Sources'}</h2></div>
-            <button className="icon-button" onClick={() => setPanel(null)} aria-label="Close panel"><X size={16}/></button>
+            <div><span className="eyebrow">{panel === 'explore' ? t.ui.mapNav : t.ui.referenceLibrary}</span>
+              <h2>{panel === 'explore' ? t.ui.explore : t.ui.sources}</h2></div>
+            <button className="icon-button" onClick={() => setPanel(null)} aria-label={t.ui.closePanel}><X size={16}/></button>
           </div>
           <label className="search-box">
             <Search size={15} />
             <input value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder={panel === 'sources' ? 'Search sources...' : 'Search components...'} />
-            {query && <button onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}
+              placeholder={panel === 'sources' ? t.ui.searchSources : t.ui.searchComponents} />
+            {query && <button onClick={() => setQuery('')} aria-label={t.ui.clearSearch}><X size={14} /></button>}
           </label>
           {panel === 'explore' ? <>
-            <div className="filter-heading"><Filter size={14} /> SHOW COMPONENTS</div>
+            <div className="filter-heading"><Filter size={14} /> {t.ui.showComponents}</div>
             {[
-              ['all', 'All components', project?.components.length ?? 0],
-              ['input', 'Actor inputs', project?.components.filter((c) => c.type === 'input').length ?? 0],
-              ['source', 'Sources / evidence', project?.components.filter((c) => c.type === 'source').length ?? 0],
-              ['node', 'Research nodes', project?.components.filter((c) => c.type === 'node').length ?? 0],
-              ['output', 'Outputs', project?.components.filter((c) => c.type === 'output').length ?? 0],
+              ['all', t.ui.filterAll, project?.components.length ?? 0],
+              ['input', t.ui.filterInputs, project?.components.filter((c) => c.type === 'input').length ?? 0],
+              ['source', t.ui.filterSources, project?.components.filter((c) => c.type === 'source').length ?? 0],
+              ['node', t.ui.filterNodes, project?.components.filter((c) => c.type === 'node').length ?? 0],
+              ['output', t.ui.filterOutputs, project?.components.filter((c) => c.type === 'output').length ?? 0],
             ].map(([value, label, count]) => (
               <button key={value} className={`filter-item ${filter === value ? 'active' : ''}`}
                 onClick={() => setFilter(String(value))}>
@@ -374,7 +425,7 @@ function AppContent() {
               </button>
             ))}
             <div className="sidebar-divider" />
-            <p className="panel-help">Select any item on the map to inspect its evidence and connected components.</p>
+            <p className="panel-help">{t.ui.panelHelp}</p>
           </> : <div className="source-list">
             {matchingSources.map((source) => (
               <button className="source-list-item" key={source.id}
@@ -385,9 +436,9 @@ function AppContent() {
                 <FileText size={15} /><span>{source.title}</span>
               </button>
             ))}
-            {!matchingSources.length && <p className="muted small">No matching sources.</p>}
+            {!matchingSources.length && <p className="muted small">{t.ui.noMatchingSources}</p>}
           </div>}
-          <div className="sidebar-footer">Public research · Read-only</div>
+          <div className="sidebar-footer">{t.ui.sidebarFooter}</div>
         </aside>}
 
         <main className="main-area">
@@ -414,10 +465,8 @@ function AppContent() {
                 <circle cx="1030" cy="70" r="2.1"/><circle cx="1060" cy="92" r="1.5"/>
               </g>
             </svg>
-            {loading ? <div className="center-state">Loading research...</div> :
-              error ? <div className="center-state error-state"><Info size={22} /><strong>Unable to display research</strong><p>{error}</p></div> :
-              !nodes.length ? <div className="center-state"><Search size={22} /><strong>No matching components</strong><p>Try changing your search or filters.</p></div> :
-              <ReactFlow key={filter + query} nodes={highlight.nodes} edges={highlight.edges} nodeTypes={nodeTypes}
+            {!nodes.length ? <div className="center-state"><Search size={22} /><strong>{t.ui.noMatchesHeading}</strong><p>{t.ui.noMatchesHint}</p></div> :
+              <ReactFlow key={filter + query + lang} nodes={highlight.nodes} edges={highlight.edges} nodeTypes={nodeTypes}
                 onNodeClick={onNodeClick}
                 onMoveStart={onMoveStart}
                 onMoveEnd={onMoveEnd}
@@ -435,30 +484,30 @@ function AppContent() {
                 }} />
               </ReactFlow>
             }
-            {!loading && !error && <div className="map-hint">Select a component to explore its details</div>}
+            <div className="map-hint">{t.ui.mapHint}</div>
           </div>
         </main>
 
         {selected && <aside className="details-panel">
-          <div className="details-header"><div><span className="eyebrow">SELECTED COMPONENT</span><h2>Details</h2></div>
-            <button className="icon-button" onClick={() => setSelected(null)} aria-label="Close details"><X size={17} /></button>
+          <div className="details-header"><div><span className="eyebrow">{t.ui.selectedEyebrow}</span><h2>{t.ui.detailsHeading}</h2></div>
+            <button className="icon-button" onClick={() => setSelected(null)} aria-label={t.ui.closeDetails}><X size={17} /></button>
           </div>
           <div className="detail-content">
-            <span className={`type-pill ${selected.type}`}>{selected.type}</span>
+            <span className={`type-pill ${selected.type}`}>{t.ui.typeLabels[selected.type]}</span>
             <h3>{selected.title}</h3>
-            <p className="detail-description">{selected.description || 'No description provided.'}</p>
-            {selected.status && <div className="detail-section"><h4>STATUS</h4><p>{selected.status}</p></div>}
-            {selected.evidenceSummary && <div className="detail-section"><h4>EVIDENCE SUMMARY</h4><p>{selected.evidenceSummary}</p></div>}
-            {selected.confidence && <div className="detail-section"><h4>CONFIDENCE</h4><p>{selected.confidence}</p></div>}
-            <div className="detail-section"><h4>SOURCES ({selectedSources.length})</h4>
-              {selectedSources.length ? selectedSources.map((source) => <SourceCard key={source.id} source={source} />)
-                : <p className="muted small">No sources linked directly to this component.</p>}
+            <p className="detail-description">{selected.description || t.ui.noDescription}</p>
+            {selected.status && <div className="detail-section"><h4>{t.ui.headingStatus}</h4><p>{selected.status}</p></div>}
+            {selected.evidenceSummary && <div className="detail-section"><h4>{t.ui.headingEvidence}</h4><p>{selected.evidenceSummary}</p></div>}
+            {selected.confidence && <div className="detail-section"><h4>{t.ui.headingConfidence}</h4><p>{selected.confidence}</p></div>}
+            <div className="detail-section"><h4>{t.ui.headingSources} ({selectedSources.length})</h4>
+              {selectedSources.length ? selectedSources.map((source) => <SourceCard key={source.id} source={source} ui={t.ui} />)
+                : <p className="muted small">{t.ui.noSourcesLinked}</p>}
             </div>
-            <div className="detail-section"><h4>CONNECTED COMPONENTS ({related.length})</h4>
+            <div className="detail-section"><h4>{t.ui.headingConnected} ({related.length})</h4>
               {related.length ? related.map((item) => <button className="related-item" key={item.id}
                 onClick={() => setSelected(item)}><span className={`related-dot ${item.type}`} />
-                <span>{item.title}</span><span className="related-type">{item.type}</span></button>)
-                : <p className="muted small">No connected components.</p>}
+                <span>{item.title}</span><span className="related-type">{t.ui.typeLabels[item.type]}</span></button>)
+                : <p className="muted small">{t.ui.noConnected}</p>}
             </div>
           </div>
         </aside>}
@@ -467,7 +516,7 @@ function AppContent() {
   );
 }
 
-function SourceCard({ source }: { source: Source }) {
+function SourceCard({ source, ui }: { source: Source; ui: Ui }) {
   return <div className="source-card">
     <div className="source-card-top"><FileText size={15} /><span>{source.sourceType}</span></div>
     <strong>{source.title}</strong>
@@ -475,12 +524,11 @@ function SourceCard({ source }: { source: Source }) {
     {source.publicationDate && <p>{source.publicationDate}{source.publisher ? ` · ${source.publisher}` : ''}</p>}
     <p>{source.description}</p>
     {source.tags.length > 0 && <div className="tag-list">{source.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
-    {source.notes && <div className="source-notes"><strong>Research notes</strong><p>{source.notes}</p></div>}
-    <a href={source.url} target="_blank" rel="noreferrer">Open original source <ExternalLink size={13} /></a>
+    {source.notes && <div className="source-notes"><strong>{ui.researchNotes}</strong><p>{source.notes}</p></div>}
+    <a href={source.url} target="_blank" rel="noreferrer">{ui.openSource} <ExternalLink size={13} /></a>
   </div>;
 }
 
 export default function App() {
   return <ReactFlowProvider><AppContent /></ReactFlowProvider>;
 }
-
