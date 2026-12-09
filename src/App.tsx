@@ -152,7 +152,7 @@ function nearestHandles(
 function AppContent() {
   const [raw, setRaw] = useState<RawProject | null>(null);
   const [strings, setStrings] = useState<{ en: I18n; ko: I18n } | null>(null);
-  const [selected, setSelected] = useState<ResearchComponent | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lang, setLang] = useState<'en' | 'ko'>(() =>
     localStorage.getItem('research-atlas-lang') === 'ko' ? 'ko' : 'en',
   );
@@ -177,6 +177,13 @@ function AppContent() {
   const project = useMemo(
     () => raw && t ? resolveProject(raw, t) : null,
     [raw, t],
+  );
+
+  // The panel holds the id, not the component, so it re-resolves from the
+  // (re-translated) project and follows language switches while open.
+  const selected = useMemo(
+    () => project?.components.find((item) => item.id === selectedId) ?? null,
+    [project, selectedId],
   );
 
   useEffect(() => {
@@ -307,19 +314,21 @@ function AppContent() {
       return { nodes, edges };
     }
     return {
+      // No zIndex here: raising a node reorders its DOM element, which fires
+      // mouseleave/mouseenter under a still pointer and loops the highlight
+      // ~1000x/s (WCAG 2.3.1). The .focus/.neighbour classes lift it visually.
       nodes: nodes.map((node) => nodeIds.has(node.id)
-        ? { ...node, className: node.id === focusId ? 'focus' : 'neighbour', zIndex: 1000 }
-        : { ...node, className: 'dimmed', zIndex: 0 }),
+        ? { ...node, className: node.id === focusId ? 'focus' : 'neighbour' }
+        : { ...node, className: 'dimmed' }),
       edges: edges.map((edge) => edgeIds.has(edge.id)
-        ? { ...edge, className: 'edge-focus', zIndex: 1001 }
+        ? { ...edge, className: 'edge-focus' }
         : { ...edge, className: 'dimmed' }),
     };
   }, [focusId, nodes, edges]);
 
   const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
-    const component = project?.components.find((item) => item.id === node.id) ?? null;
-    setSelected(component);
-  }, [project]);
+    setSelectedId(node.id);
+  }, []);
 
   const selectedSources = useMemo(() => {
     if (!selected || !project) return [];
@@ -431,7 +440,7 @@ function AppContent() {
               <button className="source-list-item" key={source.id}
                 onClick={() => {
                   const owner = project?.components.find((component) => component.sourceIds.includes(source.id));
-                  if (owner) setSelected(owner);
+                  if (owner) setSelectedId(owner.id);
                 }}>
                 <FileText size={15} /><span>{source.title}</span>
               </button>
@@ -490,7 +499,7 @@ function AppContent() {
 
         {selected && <aside className="details-panel">
           <div className="details-header"><div><span className="eyebrow">{t.ui.selectedEyebrow}</span><h2>{t.ui.detailsHeading}</h2></div>
-            <button className="icon-button" onClick={() => setSelected(null)} aria-label={t.ui.closeDetails}><X size={17} /></button>
+            <button className="icon-button" onClick={() => setSelectedId(null)} aria-label={t.ui.closeDetails}><X size={17} /></button>
           </div>
           <div className="detail-content">
             <span className={`type-pill ${selected.type}`}>{t.ui.typeLabels[selected.type]}</span>
@@ -505,7 +514,7 @@ function AppContent() {
             </div>
             <div className="detail-section"><h4>{t.ui.headingConnected} ({related.length})</h4>
               {related.length ? related.map((item) => <button className="related-item" key={item.id}
-                onClick={() => setSelected(item)}><span className={`related-dot ${item.type}`} />
+                onClick={() => setSelectedId(item.id)}><span className={`related-dot ${item.type}`} />
                 <span>{item.title}</span><span className="related-type">{t.ui.typeLabels[item.type]}</span></button>)
                 : <p className="muted small">{t.ui.noConnected}</p>}
             </div>
