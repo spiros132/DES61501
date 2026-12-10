@@ -4,10 +4,10 @@ A frontend-only, public, read-only visual research map built with React, TypeScr
 
 ## Requirements
 
-- Node.js 20.19 or newer (the included GitHub Actions workflow uses Node.js 22)
+- Node.js 22.6 or newer (the included GitHub Actions workflow uses Node.js 22)
 - npm 10 or newer
 
-There is no lint or separate typecheck step. `npm run build` (TypeScript build + Vite) verifies the app, and `npm test` runs the layout regression tests (needs Node 22.6+).
+`npm run build` (data validation + TypeScript build + Vite) verifies the app, and `npm test` runs the layout tests plus the same data validation. Both need Node 22.6+ because they execute the TypeScript validation/tests directly.
 
 ## Dependencies and installation
 
@@ -18,7 +18,7 @@ Dependencies use caret ranges, so `npm install` picks up current compatible rele
 | `react`, `react-dom` | `^19.3.1` | UI runtime (kept in sync) |
 | `@xyflow/react` | `^13.0.3` | Interactive graph canvas |
 | `lucide-react` | `^1.87.0` | Icons |
-| `zod` | `^4.6.7` | Data validation |
+| `zod` | `^4.6.7` | Data validation (build/test time only, not shipped to the browser) |
 | `vite` | `^8.4.1` | Dev server and production bundler |
 | `@vitejs/plugin-react` | `^6.3.1` | React transform / Fast Refresh; supports Vite 8 |
 | `typescript` | `^7.0.2` | Type checking |
@@ -44,7 +44,7 @@ npm run preview
 - All content lives in `public/research/mong-caregiver-burden-research.json`. The path is fixed as `PROJECT_FILE` in `src/App.tsx`.
 - Display text lives in `public/i18n/en.json` and `public/i18n/ko.json`, keyed by component/source/connection id; the research file holds only structure and citation data. The header toggle switches language, and the choice persists in `localStorage`.
 - Components use four types — `input`, `source`, `node`, `output` — and connections use `supports`, `contradicts`, `references`, `relates-to` or `derived-from`.
-- On load the file is validated against the Zod schemas in `src/types.ts`. Invalid fields, connections pointing at missing components, or `sourceIds` pointing at missing sources stop the map from rendering; the details are logged to the browser console.
+- The JSON files are validated at build/test time against the Zod schemas in `src/types.ts` (`scripts/validate-json.mjs`): invalid fields, duplicate ids, connections pointing at missing components, or `sourceIds` pointing at missing sources fail `npm test` and `npm run build`, so a bad edit never deploys.
 - Node positions are generated automatically at runtime, so there is no layout to maintain by hand.
 
 ## Deploy to GitHub Pages
