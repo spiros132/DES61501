@@ -20,6 +20,17 @@ export async function loadProject(path: string): Promise<RawProject> {
     component.sourceIds.some((id) => !sourceIds.has(id)),
   );
   if (brokenSource) throw new Error(`Component "${brokenSource.id}" refers to a missing source.`);
+  for (const [label, list] of [
+    ['component', result.data.components],
+    ['source', result.data.sources],
+    ['connection', result.data.connections],
+  ] as const) {
+    const unique = new Set<string>();
+    for (const item of list) {
+      if (unique.has(item.id)) throw new Error(`Duplicate ${label} id "${item.id}".`);
+      unique.add(item.id);
+    }
+  }
   return result.data;
 }
 

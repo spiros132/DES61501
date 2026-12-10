@@ -5,7 +5,8 @@ Frontend-only, read-only research map: React 19 + TypeScript 7 + Vite 8 + React 
 ## Commands
 
 - `npm install` then `npm run dev`
-- `npm run build` — the only verification step. Runs `tsc -b` then `vite build`; there is no separate typecheck, lint or test script.
+- `npm test` — runs the layout regression tests (`scripts/layout.test.ts`) with Node's built-in test runner; needs Node 22.6+ for direct TypeScript execution.
+- `npm run build` — runs `tsc -b` then `vite build`; there is no separate typecheck or lint script.
 - `npm run preview` to check the production build.
 
 Node >= 20.19 (CI uses 22). Direct dependencies use caret ranges; keep react and react-dom on the same major (currently 19), and pair `@vitejs/plugin-react` with the installed Vite major. Upgrades are allowed — run `npm run build` to verify after any bump.
@@ -20,9 +21,9 @@ Node >= 20.19 (CI uses 22). Direct dependencies use caret ranges; keep react and
 ## Research data
 
 - All content lives in `public/research/mong-caregiver-burden-research.json`; the path is hardcoded as `PROJECT_FILE` in `src/App.tsx`.
-- Schemas are Zod definitions in `src/types.ts`. `loadProject` in `src/data.ts` rejects invalid data and dangling `connections[].source/target` or `sourceIds` references at runtime. Validation errors surface only in the browser console, so check it after editing the JSON.
-- `loadProjectIndex` expects `public/research/index.json`, which does not exist and is unused.
-- `vite.config.ts` sets `base: './'` for GitHub Pages. CI passes `VITE_BASE` but the config never reads it — setting that env var has no effect.
+- Schemas are Zod definitions in `src/types.ts`. `loadProject` in `src/data.ts` rejects invalid data, duplicate ids, and dangling `connections[].source/target` or `sourceIds` references at runtime. Validation errors surface only in the browser console, so check it after editing the JSON.
+- `vite.config.ts` sets `base: './'` for GitHub Pages; relative asset paths work for project sites and custom domains.
+- Layout logic (node packing, handle selection, card arrangement) lives in `src/layout.ts`, tested by `scripts/layout.test.ts`. Node size constants (`NODE_W`, `NODE_H`) live there and must stay in sync with the `.research-node` CSS size.
 
 ## Repo conventions
 

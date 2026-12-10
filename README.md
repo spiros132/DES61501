@@ -7,7 +7,7 @@ A frontend-only, public, read-only visual research map built with React, TypeScr
 - Node.js 20.19 or newer (the included GitHub Actions workflow uses Node.js 22)
 - npm 10 or newer
 
-There is no test, lint or separate typecheck step. `npm run build` (TypeScript build + Vite) is the full verification.
+There is no lint or separate typecheck step. `npm run build` (TypeScript build + Vite) verifies the app, and `npm test` runs the layout regression tests (needs Node 22.6+).
 
 ## Dependencies and installation
 
